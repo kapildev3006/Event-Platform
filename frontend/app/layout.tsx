@@ -3,13 +3,13 @@ import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
-  variable: "--font-heading",
+  variable: "--font-bricolage",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["500", "600", "700", "800"],
 });
 
 const instrumentSans = Instrument_Sans({
-  variable: "--font-body",
+  variable: "--font-instrument",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
@@ -30,7 +30,7 @@ export default function RootLayout({
       lang="en"
       className={`${bricolage.variable} ${instrumentSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#f4f6f8] text-[#14213d] font-sans">
+      <body className="min-h-full flex flex-col bg-[#f3f7f8] text-[#0f172a] font-sans">
         {children}
       </body>
     </html>

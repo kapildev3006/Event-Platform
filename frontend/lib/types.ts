@@ -126,3 +126,44 @@ export interface SessionPayload {
   email: string;
   name: string;
 }
+
+export interface EventSummary {
+  _id: string;
+  orgId: string;
+  slug: string;
+  name: string;
+  category: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  mode: EventMode;
+  venue: string;
+  banner?: string;
+  logo?: string;
+  status: EventStatus;
+  maxRegistrations: number;
+  totalRegistered: number;
+  createdAt: string;
+}
+
+export interface RecentRegistrationItem {
+  _id: string;
+  eventId: string;
+  eventName: string;
+  eventSlug: string;
+  registrationId: string;
+  ticketCategoryName: string;
+  participantLabel: string;
+  createdAt: string;
+}
+
+export interface DashboardData {
+  stats: {
+    totalEvents: number;
+    activeEvents: number;
+    totalRegistrations: number;
+  };
+  upcomingEvents: EventSummary[];
+  pastEvents: EventSummary[];
+  recentRegistrations: RecentRegistrationItem[];
+}

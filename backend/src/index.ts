@@ -5,6 +5,10 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
 import { connectDB } from "./config/db";
+import authRoutes from "./routes/auth";
+import dashboardRoutes from "./routes/dashboard";
+import eventRoutes from "./routes/events";
+import uploadRoutes from "./routes/uploads";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -30,6 +34,11 @@ app.get("/api/health", async (_req: Request, res: Response) => {
     dbConnected: readyState === 1,
   });
 });
+
+app.use("/api/auth", authRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/events", eventRoutes);
+app.use("/api/uploads", uploadRoutes);
 
 // Central error handler so route handlers stay clean and return consistent JSON.
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
