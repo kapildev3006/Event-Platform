@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+/.pnp
+.pnp.*
+
+# next.js & build outputs
+.next/
+out/
+build/
+dist/
+
+# testing
+coverage/
+
+# misc
+.DS_Store
+*.pem
+*.pdf
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (keep .env.example committed)
+.env*
+!.env.example
+
+# uploaded images (keep directories tracked)
+backend/uploads/*
+!backend/uploads/.gitkeep
+frontend/public/uploads/*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts

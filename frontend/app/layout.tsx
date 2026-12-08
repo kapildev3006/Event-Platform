@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+import "./globals.css";
+
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-heading",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+});
+
+const instrumentSans = Instrument_Sans({
+  variable: "--font-body",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  title: "Gatherly — Event Management & Registration Platform",
+  description:
+    "Create event landing pages, customize registration forms, manage ticket capacity, and track participants from one dashboard.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      className={`${bricolage.variable} ${instrumentSans.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col bg-[#f4f6f8] text-[#14213d] font-sans">
+        {children}
+      </body>
+    </html>
+  );
+}
