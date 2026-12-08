@@ -7,7 +7,11 @@ import { Registration } from "../models/Registration";
 import { FormField, LandingPageConfig } from "../types";
 import { getOwnedEvent } from "../utils/ownership";
 import { generateUniqueSlug } from "../utils/slug";
-import { eventPayloadSchema, eventStatusSchema } from "../utils/validation";
+import {
+  eventPayloadSchema,
+  eventStatusSchema,
+  updateFormFieldsSchema,
+} from "../utils/validation";
 
 const router = Router();
 
@@ -331,6 +335,85 @@ router.patch(
       event.ticketCategories = updatedCategories;
 
       await event.save();
+      res.json({ event: serializeEvent(event) });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// Replace dynamic registration form fields for an owned event.
+router.put(
+  "/:id/form",
+  requireAuth,
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const parsed = updateFormFieldsSchema.safeParse(req.body);
+      if (!parsed.success) {
+        const firstError =
+          parsed.error.issues[0]?.message || "Invalid form fields.";
+        res.status(400).json({
+          error: firstError,
+          fieldErrors: parsed.error.flatten().fieldErrors,
+        });
+        return;
+      }
+
+      await connectDB();
+      const event = await getOwnedEvent(
+        String(req.params.id),
+        req.session!
+      );
+
+      if (!event) {
+        res.status(404).json({ error: "Event not found." });
+        return;
+      }
+
+      // Normalize field order and keep only relevant options/validation rules per type.
+      const normalizedFields: FormField[] = parsed.data.formFields.map(
+        (field, idx) => {
+          const isChoice =
+            field.type === "dropdown" ||
+            field.type === "radio" ||
+            field.type === "checkbox";
+          const isText =
+            field.type === "short_text" || field.type === "long_text";
+          const isNumber = field.type === "number";
+
+          const validation: FormField["validation"] = {};
+          if (isText && field.validation) {
+            if (field.validation.minLength !== undefined) {
+              validation.minLength = field.validation.minLength;
+            }
+            if (field.validation.maxLength !== undefined) {
+              validation.maxLength = field.validation.maxLength;
+            }
+          }
+          if (isNumber && field.validation) {
+            if (field.validation.min !== undefined) {
+              validation.min = field.validation.min;
+            }
+            if (field.validation.max !== undefined) {
+              validation.max = field.validation.max;
+            }
+          }
+
+          return {
+            id: field.id,
+            label: field.label,
+            type: field.type,
+            required: field.required,
+            options: isChoice ? field.options : [],
+            validation: Object.keys(validation).length ? validation : undefined,
+            order: idx,
+          };
+        }
+      );
+
+      event.formFields = normalizedFields;
+      await event.save();
+
       res.json({ event: serializeEvent(event) });
     } catch (error) {
       next(error);

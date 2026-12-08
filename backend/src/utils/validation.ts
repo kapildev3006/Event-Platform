@@ -129,3 +129,118 @@ export const eventPayloadSchema = z
 export const eventStatusSchema = z.object({
   status: z.enum(["draft", "published", "closed"]),
 });
+
+const optionalInt = z.preprocess(
+  (val) => (val === "" || val === null || val === undefined ? undefined : val),
+  z.coerce.number().int("Must be a whole number.").min(0).optional()
+);
+
+const optionalNumber = z.preprocess(
+  (val) => (val === "" || val === null || val === undefined ? undefined : val),
+  z.coerce.number().optional()
+);
+
+export const formFieldSchema = z
+  .object({
+    id: z.string().trim().min(1, "Field ID is required.").max(64),
+    label: z
+      .string()
+      .trim()
+      .min(1, "Field label is required.")
+      .max(120, "Field label must be 120 characters or fewer."),
+    type: z.enum([
+      "short_text",
+      "long_text",
+      "email",
+      "phone",
+      "number",
+      "dropdown",
+      "radio",
+      "checkbox",
+      "date",
+    ]),
+    required: z.boolean(),
+    options: z
+      .array(z.string().trim().min(1, "Option text cannot be empty."))
+      .default([]),
+    validation: z
+      .object({
+        minLength: optionalInt,
+        maxLength: optionalInt,
+        min: optionalNumber,
+        max: optionalNumber,
+      })
+      .optional(),
+    order: z.coerce.number().int().min(0),
+  })
+  .superRefine((field, ctx) => {
+    if (
+      (field.type === "dropdown" ||
+        field.type === "radio" ||
+        field.type === "checkbox") &&
+      field.options.length === 0
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["options"],
+        message: `"${field.label}" needs at least one option.`,
+      });
+    }
+
+    if (
+      field.validation?.minLength !== undefined &&
+      field.validation?.maxLength !== undefined &&
+      field.validation.maxLength < field.validation.minLength
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["validation", "maxLength"],
+        message: `"${field.label}": max length must be at least min length.`,
+      });
+    }
+
+    if (
+      field.validation?.min !== undefined &&
+      field.validation?.max !== undefined &&
+      field.validation.max < field.validation.min
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["validation", "max"],
+        message: `"${field.label}": maximum value must be at least minimum value.`,
+      });
+    }
+  });
+
+export const updateFormFieldsSchema = z
+  .object({
+    formFields: z
+      .array(formFieldSchema)
+      .min(1, "Add at least one registration form field."),
+  })
+  .superRefine((data, ctx) => {
+    const seenIds = new Set<string>();
+    for (const field of data.formFields) {
+      if (seenIds.has(field.id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["formFields"],
+          message: "Duplicate form field IDs are not allowed.",
+        });
+        break;
+      }
+      seenIds.add(field.id);
+    }
+
+    const hasRequiredEmail = data.formFields.some(
+      (field) => field.type === "email" && field.required
+    );
+    if (!hasRequiredEmail) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["formFields"],
+        message:
+          "Keep at least one required email field so confirmation emails can be sent.",
+      });
+    }
+  });
