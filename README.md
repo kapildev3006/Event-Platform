@@ -24,6 +24,11 @@ event-platform/
 
 Event pages are inherently document-shaped. Each event owns a landing page configuration (template, theme, ordered sections with varying section content), a dynamic list of registration form fields, and an array of ticket categories. Embedding `landingPage`, `formFields`, and `ticketCategories` directly inside the `events` document allows the public event page and builders to fetch everything in a single database read and lets seat counts be updated atomically during registration without multi-table joins.
 
+## Key Assumptions
+
+- **One registration per email per event:** Duplicate registrations for the same event using the same email address are prevented via a unique partial index on `{ eventId, participantEmail }` in the `registrations` collection.
+- **Free registrations only:** Ticket categories track seat limits without payment processing.
+
 ## Getting Started (Phase 0 Setup)
 
 ### 1. Configure environment files

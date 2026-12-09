@@ -8,6 +8,7 @@ import { connectDB } from "./config/db";
 import authRoutes from "./routes/auth";
 import dashboardRoutes from "./routes/dashboard";
 import eventRoutes from "./routes/events";
+import publicRoutes from "./routes/public";
 import uploadRoutes from "./routes/uploads";
 
 const app = express();
@@ -38,6 +39,7 @@ app.get("/api/health", async (_req: Request, res: Response) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/events", eventRoutes);
+app.use("/api/public", publicRoutes);
 app.use("/api/uploads", uploadRoutes);
 
 // Central error handler so route handlers stay clean and return consistent JSON.

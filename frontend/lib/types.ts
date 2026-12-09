@@ -167,3 +167,31 @@ export interface DashboardData {
   pastEvents: EventSummary[];
   recentRegistrations: RecentRegistrationItem[];
 }
+
+export type PublicRegistrationState =
+  | "open"
+  | "not_started"
+  | "ended"
+  | "sold_out"
+  | "closed"
+  | "unpublished";
+
+export interface ConfirmationData {
+  registrationId: string;
+  ticketCategoryName: string;
+  participantEmail: string;
+  createdAt: string;
+  answers: Array<{ label: string; value: AnswerValue }>;
+  event: {
+    slug: string;
+    name: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    mode: EventMode;
+    venue: string;
+    organizer: string;
+    contactEmail: string;
+    primaryColor: string;
+  };
+}
