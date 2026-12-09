@@ -244,3 +244,40 @@ export const updateFormFieldsSchema = z
       });
     }
   });
+
+export const landingSectionSchema = z.object({
+  id: z.string().trim().min(1, "Section ID is required.").max(64),
+  type: z.enum([
+    "about",
+    "schedule",
+    "speakers",
+    "sponsors",
+    "venue",
+    "faqs",
+    "contact",
+  ]),
+  order: z.coerce.number().int().min(0),
+  content: z.record(z.string(), z.unknown()).default({}),
+});
+
+export const updateLandingPageSchema = z.object({
+  banner: z.string().trim().max(500).optional(),
+  landingPage: z.object({
+    template: z.enum(["classic", "modern"]),
+    theme: z.object({
+      primaryColor: z
+        .string()
+        .trim()
+        .regex(/^#[0-9a-fA-F]{6}$/, "Brand color must be a valid hex color."),
+      font: z.enum(["bricolage", "instrument", "serif"]),
+    }),
+    headline: z.string().trim().max(160).optional().default(""),
+    tagline: z.string().trim().max(320).optional().default(""),
+    highlights: z
+      .array(z.string().trim().max(160))
+      .max(12)
+      .optional()
+      .default([]),
+    sections: z.array(landingSectionSchema).max(30).default([]),
+  }),
+});

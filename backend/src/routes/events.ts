@@ -11,6 +11,7 @@ import {
   eventPayloadSchema,
   eventStatusSchema,
   updateFormFieldsSchema,
+  updateLandingPageSchema,
 } from "../utils/validation";
 
 const router = Router();
@@ -90,7 +91,7 @@ function buildDefaultLandingPage(data: {
   return {
     template: "classic",
     theme: {
-      primaryColor: "#2f4bff",
+      primaryColor: "#0d9488",
       font: "bricolage",
     },
     headline: data.name,
@@ -414,6 +415,67 @@ router.put(
       event.formFields = normalizedFields;
       await event.save();
 
+      res.json({ event: serializeEvent(event) });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// Save landing page template, theme, hero copy, banner, and sections for an owned event.
+router.put(
+  "/:id/landing",
+  requireAuth,
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const parsed = updateLandingPageSchema.safeParse(req.body);
+      if (!parsed.success) {
+        const firstError =
+          parsed.error.issues[0]?.message || "Invalid landing page data.";
+        res.status(400).json({
+          error: firstError,
+          fieldErrors: parsed.error.flatten().fieldErrors,
+        });
+        return;
+      }
+
+      await connectDB();
+      const event = await getOwnedEvent(
+        String(req.params.id),
+        req.session!
+      );
+
+      if (!event) {
+        res.status(404).json({ error: "Event not found." });
+        return;
+      }
+
+      const { banner, landingPage } = parsed.data;
+      if (banner !== undefined) {
+        event.banner = banner;
+      }
+
+      const cleanedHighlights = (landingPage.highlights || [])
+        .map((item) => item.trim())
+        .filter(Boolean);
+
+      const normalizedSections = landingPage.sections.map((section, idx) => ({
+        id: section.id,
+        type: section.type,
+        order: idx,
+        content: section.content || {},
+      }));
+
+      event.landingPage = {
+        template: landingPage.template,
+        theme: landingPage.theme,
+        headline: landingPage.headline,
+        tagline: landingPage.tagline,
+        highlights: cleanedHighlights,
+        sections: normalizedSections,
+      };
+
+      await event.save();
       res.json({ event: serializeEvent(event) });
     } catch (error) {
       next(error);
