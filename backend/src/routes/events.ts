@@ -3,7 +3,7 @@ import { NextFunction, Response, Router } from "express";
 import { connectDB } from "../config/db";
 import { AuthenticatedRequest, requireAuth } from "../middleware/auth";
 import { Event, IEvent } from "../models/Event";
-import { Registration } from "../models/Registration";
+import { Registration, IRegistration } from "../models/Registration";
 import { FormField, LandingPageConfig } from "../types";
 import { getOwnedEvent } from "../utils/ownership";
 import { generateUniqueSlug } from "../utils/slug";
@@ -477,6 +477,251 @@ router.put(
 
       await event.save();
       res.json({ event: serializeEvent(event) });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+function formatAnswerString(value: unknown): string {
+  if (Array.isArray(value)) return value.join(", ");
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (value === null || value === undefined) return "";
+  return String(value);
+}
+
+function escapeCsvCell(value: string): string {
+  if (/[",\r\n]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+async function queryFilteredRegistrations(
+  event: IEvent,
+  queryParams: {
+    search?: string;
+    ticketCategoryId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  }
+): Promise<IRegistration[]> {
+  const filter: Record<string, unknown> = { eventId: event._id };
+
+  const catId = (queryParams.ticketCategoryId || "").trim();
+  if (catId && catId !== "all") {
+    filter.ticketCategoryId = catId;
+  }
+
+  const createdAtRange: Record<string, Date> = {};
+  if (queryParams.dateFrom && !Number.isNaN(Date.parse(queryParams.dateFrom))) {
+    const start = new Date(queryParams.dateFrom);
+    start.setHours(0, 0, 0, 0);
+    createdAtRange.$gte = start;
+  }
+  if (queryParams.dateTo && !Number.isNaN(Date.parse(queryParams.dateTo))) {
+    const end = new Date(queryParams.dateTo);
+    end.setHours(23, 59, 59, 999);
+    createdAtRange.$lte = end;
+  }
+  if (Object.keys(createdAtRange).length > 0) {
+    filter.createdAt = createdAtRange;
+  }
+
+  const docs = await Registration.find(filter).sort({ createdAt: -1 });
+  const search = (queryParams.search || "").trim().toLowerCase();
+  if (!search) {
+    return docs;
+  }
+
+  return docs.filter((reg) => {
+    if (reg.registrationId.toLowerCase().includes(search)) return true;
+    if (reg.participantEmail?.toLowerCase().includes(search)) return true;
+
+    const answers = reg.answers || {};
+    for (const val of Object.values(answers)) {
+      if (formatAnswerString(val).toLowerCase().includes(search)) {
+        return true;
+      }
+    }
+    return false;
+  });
+}
+
+function extractParticipantSummary(
+  reg: IRegistration,
+  sortedFields: FormField[]
+) {
+  const answers = reg.answers || {};
+  const nameField =
+    sortedFields.find(
+      (f) => f.type === "short_text" && /name/i.test(f.label)
+    ) || sortedFields.find((f) => f.type === "short_text");
+  const emailField = sortedFields.find((f) => f.type === "email");
+  const phoneField = sortedFields.find((f) => f.type === "phone");
+
+  const name = nameField
+    ? formatAnswerString(answers[nameField.id])
+    : "";
+  const email =
+    reg.participantEmail ||
+    (emailField ? formatAnswerString(answers[emailField.id]) : "");
+  const phone = phoneField ? formatAnswerString(answers[phoneField.id]) : "";
+
+  return {
+    name: name || email || "Participant",
+    email,
+    phone,
+  };
+}
+
+// Per-event participant management list + stats.
+router.get(
+  "/:id/registrations",
+  requireAuth,
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await connectDB();
+      const event = await getOwnedEvent(
+        String(req.params.id),
+        req.session!
+      );
+
+      if (!event) {
+        res.status(404).json({ error: "Event not found." });
+        return;
+      }
+
+      const sortedFields = [...event.formFields].sort(
+        (a, b) => a.order - b.order
+      );
+      const categoryMap = new Map(
+        event.ticketCategories.map((cat) => [cat.id, cat.name])
+      );
+
+      const docs = await queryFilteredRegistrations(event, {
+        search: typeof req.query.search === "string" ? req.query.search : "",
+        ticketCategoryId:
+          typeof req.query.ticketCategoryId === "string"
+            ? req.query.ticketCategoryId
+            : "",
+        dateFrom:
+          typeof req.query.dateFrom === "string" ? req.query.dateFrom : "",
+        dateTo: typeof req.query.dateTo === "string" ? req.query.dateTo : "",
+      });
+
+      const registrations = docs.map((reg) => {
+        const summary = extractParticipantSummary(reg, sortedFields);
+        const labeledAnswers = sortedFields.map((field) => ({
+          fieldId: field.id,
+          label: field.label,
+          value: formatAnswerString(reg.answers?.[field.id]),
+        }));
+
+        return {
+          _id: reg._id.toString(),
+          registrationId: reg.registrationId,
+          ticketCategoryId: reg.ticketCategoryId,
+          ticketCategoryName:
+            categoryMap.get(reg.ticketCategoryId) || "General",
+          name: summary.name,
+          email: summary.email,
+          phone: summary.phone,
+          answers: reg.answers || {},
+          labeledAnswers,
+          createdAt: reg.createdAt.toISOString(),
+        };
+      });
+
+      res.json({
+        stats: {
+          totalRegistered: event.totalRegistered,
+          maxRegistrations: event.maxRegistrations,
+          seatsRemaining: Math.max(
+            0,
+            event.maxRegistrations - event.totalRegistered
+          ),
+          categories: event.ticketCategories.map((cat) => ({
+            id: cat.id,
+            name: cat.name,
+            quantity: cat.quantity,
+            sold: cat.sold,
+            remaining: Math.max(0, cat.quantity - cat.sold),
+          })),
+        },
+        registrations,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// Export filtered participants for an owned event as a CSV download.
+router.get(
+  "/:id/registrations/export",
+  requireAuth,
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      await connectDB();
+      const event = await getOwnedEvent(
+        String(req.params.id),
+        req.session!
+      );
+
+      if (!event) {
+        res.status(404).json({ error: "Event not found." });
+        return;
+      }
+
+      const sortedFields = [...event.formFields].sort(
+        (a, b) => a.order - b.order
+      );
+      const categoryMap = new Map(
+        event.ticketCategories.map((cat) => [cat.id, cat.name])
+      );
+
+      const docs = await queryFilteredRegistrations(event, {
+        search: typeof req.query.search === "string" ? req.query.search : "",
+        ticketCategoryId:
+          typeof req.query.ticketCategoryId === "string"
+            ? req.query.ticketCategoryId
+            : "",
+        dateFrom:
+          typeof req.query.dateFrom === "string" ? req.query.dateFrom : "",
+        dateTo: typeof req.query.dateTo === "string" ? req.query.dateTo : "",
+      });
+
+      const headers = [
+        "Registration ID",
+        "Ticket Category",
+        "Registered At",
+        ...sortedFields.map((field) => field.label),
+      ];
+
+      const rows = docs.map((reg) => [
+        reg.registrationId,
+        categoryMap.get(reg.ticketCategoryId) || "General",
+        reg.createdAt.toISOString(),
+        ...sortedFields.map((field) =>
+          formatAnswerString(reg.answers?.[field.id])
+        ),
+      ]);
+
+      const csvLines = [
+        headers.map(escapeCsvCell).join(","),
+        ...rows.map((row) => row.map(escapeCsvCell).join(",")),
+      ];
+
+      // Prepend UTF-8 BOM so Excel opens international characters properly.
+      const csvContent = `\uFEFF${csvLines.join("\r\n")}`;
+
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${event.slug}-participants.csv"`
+      );
+      res.send(csvContent);
     } catch (error) {
       next(error);
     }

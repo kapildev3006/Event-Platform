@@ -12,6 +12,7 @@ interface EventWizardFormProps {
   organization: OrganizationDTO;
   initialEvent?: EventDTO;
   justCreated?: boolean;
+  initialStep?: 1 | 2 | 3;
 }
 
 interface TicketCategoryDraft {
@@ -77,10 +78,11 @@ export function EventWizardForm({
   organization,
   initialEvent,
   justCreated = false,
+  initialStep = 1,
 }: EventWizardFormProps) {
   const router = useRouter();
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(initialStep);
 
   // Step 1: Basics
   const [name, setName] = useState(initialEvent?.name || "");
@@ -388,6 +390,12 @@ export function EventWizardForm({
 
         {mode === "edit" && initialEvent && (
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/dashboard/events/${initialEvent._id}`}
+              className="rounded-xl border border-[#dbe4e8] bg-white px-4 py-2 text-xs font-semibold text-[#0f172a] shadow-2xs transition-colors hover:bg-[#f3f7f8]"
+            >
+              Manage &amp; participants
+            </Link>
             <Link
               href={`/dashboard/events/${initialEvent._id}/form`}
               className="rounded-xl border border-[#dbe4e8] bg-white px-4 py-2 text-xs font-semibold text-[#0f172a] shadow-2xs transition-colors hover:bg-[#f3f7f8]"

@@ -10,11 +10,11 @@ export default async function EditEventPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; step?: string }>;
 }) {
   const organization = await requireServerSession();
   const { id } = await params;
-  const { created } = await searchParams;
+  const { created, step } = await searchParams;
 
   let event: EventDTO | null = null;
   let error = "";
@@ -43,12 +43,15 @@ export default async function EditEventPage({
     );
   }
 
+  const parsedStep = step === "2" ? 2 : step === "3" ? 3 : 1;
+
   return (
     <EventWizardForm
       mode="edit"
       organization={organization}
       initialEvent={event}
       justCreated={created === "1"}
+      initialStep={parsedStep}
     />
   );
 }

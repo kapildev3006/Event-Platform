@@ -127,7 +127,7 @@ function EventGridCard({
 
       <div className="mt-5 flex items-center justify-between gap-2 pt-1">
         <Link
-          href={`/dashboard/events/${event._id}/edit`}
+          href={`/dashboard/events/${event._id}`}
           className="rounded-full border border-[#dbe4e8] bg-white px-4 py-1.5 text-xs font-semibold text-[#0f172a] transition-colors hover:bg-[#f3f7f8]"
         >
           {isPast ? "View Event" : "Manage"}

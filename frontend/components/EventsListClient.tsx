@@ -337,7 +337,7 @@ export function EventsListClient({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
-                          href={`/dashboard/events/${event._id}/edit`}
+                          href={`/dashboard/events/${event._id}`}
                           className="text-base font-bold text-[#0f172a] transition-colors hover:text-[#0d9488]"
                         >
                           {event.name}
@@ -411,6 +411,13 @@ export function EventsListClient({
 
                   {/* Action toolbar */}
                   <div className="flex flex-wrap items-center gap-2 border-t border-[#edf2f4] pt-3 lg:border-t-0 lg:pt-0">
+                    <Link
+                      href={`/dashboard/events/${event._id}`}
+                      className="rounded-xl bg-[#0d9488] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0f766e]"
+                    >
+                      Manage
+                    </Link>
+
                     <Link
                       href={`/dashboard/events/${event._id}/edit`}
                       className="rounded-xl border border-[#dbe4e8] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] transition-colors hover:bg-[#f3f7f8]"

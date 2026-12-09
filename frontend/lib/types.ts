@@ -195,3 +195,36 @@ export interface ConfirmationData {
     primaryColor: string;
   };
 }
+
+export interface EventRegistrationRow {
+  _id: string;
+  registrationId: string;
+  ticketCategoryId: string;
+  ticketCategoryName: string;
+  name: string;
+  email: string;
+  phone: string;
+  answers: Record<string, AnswerValue>;
+  labeledAnswers: Array<{
+    fieldId: string;
+    label: string;
+    value: string;
+  }>;
+  createdAt: string;
+}
+
+export interface EventManagementData {
+  stats: {
+    totalRegistered: number;
+    maxRegistrations: number;
+    seatsRemaining: number;
+    categories: Array<{
+      id: string;
+      name: string;
+      quantity: number;
+      sold: number;
+      remaining: number;
+    }>;
+  };
+  registrations: EventRegistrationRow[];
+}
