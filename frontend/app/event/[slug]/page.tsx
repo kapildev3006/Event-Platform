@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BrandMark } from "@/components/BrandMark";
@@ -10,6 +11,38 @@ export const dynamic = "force-dynamic";
 interface PublicEventResponse {
   state: PublicRegistrationState;
   event: EventDTO;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const backendUrl = process.env.BACKEND_URL || "http://localhost:4000";
+
+  try {
+    const res = await fetch(
+      `${backendUrl}/api/public/events/${encodeURIComponent(slug)}`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) {
+      return { title: "Event — Gatherly" };
+    }
+    const data = (await res.json()) as PublicEventResponse;
+    if (data.state === "unpublished") {
+      return { title: `${data.event.name} — Gatherly` };
+    }
+    const title = data.event.landingPage?.headline || data.event.name;
+    const description =
+      data.event.landingPage?.tagline || data.event.description;
+    return {
+      title: `${title} — Gatherly`,
+      description: description?.slice(0, 160),
+    };
+  } catch {
+    return { title: "Event — Gatherly" };
+  }
 }
 
 export default async function PublicEventPage({

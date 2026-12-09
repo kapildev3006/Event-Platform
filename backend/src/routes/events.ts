@@ -497,6 +497,17 @@ function escapeCsvCell(value: string): string {
   return value;
 }
 
+function parseYmdDate(value: string, endOfDay: boolean): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  return endOfDay
+    ? new Date(year, month, day, 23, 59, 59, 999)
+    : new Date(year, month, day, 0, 0, 0, 0);
+}
+
 async function queryFilteredRegistrations(
   event: IEvent,
   queryParams: {
@@ -514,15 +525,13 @@ async function queryFilteredRegistrations(
   }
 
   const createdAtRange: Record<string, Date> = {};
-  if (queryParams.dateFrom && !Number.isNaN(Date.parse(queryParams.dateFrom))) {
-    const start = new Date(queryParams.dateFrom);
-    start.setHours(0, 0, 0, 0);
-    createdAtRange.$gte = start;
+  if (queryParams.dateFrom) {
+    const start = parseYmdDate(queryParams.dateFrom, false);
+    if (start) createdAtRange.$gte = start;
   }
-  if (queryParams.dateTo && !Number.isNaN(Date.parse(queryParams.dateTo))) {
-    const end = new Date(queryParams.dateTo);
-    end.setHours(23, 59, 59, 999);
-    createdAtRange.$lte = end;
+  if (queryParams.dateTo) {
+    const end = parseYmdDate(queryParams.dateTo, true);
+    if (end) createdAtRange.$lte = end;
   }
   if (Object.keys(createdAtRange).length > 0) {
     filter.createdAt = createdAtRange;
