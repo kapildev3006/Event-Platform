@@ -137,7 +137,7 @@ Frontend (`frontend/.env.local` from [frontend/.env.example](frontend/.env.examp
 ```bash
 cp frontend/.env.example frontend/.env.local
 ```
-Defaults (`BACKEND_URL=http://localhost:4000`, `NEXT_PUBLIC_APP_URL=http://localhost:3000`) work out of the box locally.
+Defaults (`BACKEND_URL=http://localhost:4000`) work out of the box locally.
 
 ### 2. Install dependencies & seed demo data
 
@@ -220,7 +220,6 @@ Created by `npm run seed` (`backend/src/seed.ts`):
    - Run `npm run seed` once against your Atlas URI if you want the demo organization and sample event preloaded.
 3. **Frontend (Vercel):**
    - Import the repository in Vercel and set the **Root Directory** to `frontend`.
-   - Set environment variables:
+   - Set environment variable:
      - `BACKEND_URL=https://your-backend-service.onrender.com`
-     - `NEXT_PUBLIC_APP_URL=https://your-app.vercel.app`
    - Deploy. Because `frontend/next.config.ts` proxies `/api/*` and `/uploads/*` to `BACKEND_URL`, browser requests stay on the Vercel origin and `httpOnly` JWT cookies work out of the box.
